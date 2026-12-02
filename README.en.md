@@ -60,24 +60,25 @@ original workspace. The Session remains archived.
 ## Permanently delete
 
 **Permanently delete** opens a centered floating confirmation card with no dark
-backdrop. `Cancel` changes nothing; the red `Confirm delete` moves the Session
-files to the **Windows Recycle Bin** and cleans the related records.
+backdrop. `Cancel` changes nothing; the red `Confirm delete` **permanently
+deletes** the Session files and cleans the related records.
 
-> **Session files are never unlinked outright.** The log directory, the
-> projection cache and the projection temp file are moved through the OS
-> Recycle Bin API, so a mistake can be restored. When the Recycle Bin is not
-> available (non-Windows, or the call fails) the deletion **aborts with an error
-> and deletes nothing**.
+> **There is no undo.** Files are removed from disk directly (the equivalent of
+> Shift+Delete); they are not sent to the Windows Recycle Bin. Stop earlier if
+> you may regret it: a Session can still be archived in its workspace, or
+> restored from this plugin's Recycle Bin. Once 「彻底删除」 runs there is no way
+> back.
+>
+> Why no extra OS-level layer: DSH's session list only trusts the entries
+> registered in `workspace.json`, so files restored from the OS Recycle Bin are
+> never re-mounted — they just become orphans nobody can reach.
 
-Session files (moved to the Recycle Bin, restorable):
+Deletion scope:
 
 1. the `session-<id>/` log directory — every workspace bucket is scanned, and
    both the `session-` prefixed and bare-UUID spellings are handled;
 2. the projection-cache JSON (`session-<id>.json` / `<id>.json`);
-3. projection atomic-write temp files (`.<id>.tmp`).
-
-Related records (rewritten in place; they cannot be moved as a whole):
-
+3. projection atomic-write temp files (`.<id>.tmp`);
 4. Workspace accounting (`detachSession`) and the archive set;
 5. schedules targeting this Session;
 6. `~/.dsh/synapse/workspaces.json` thread/hidden/exact references;
@@ -93,8 +94,7 @@ and the UI reports 「自检：扫描 N 处，无残留」 or lists the exact re
 rewritten.
 
 Not cleaned: shared content-addressed attachments, DSH logs/telemetry, external
-memories, OS/third-party backups other than `workspace.json.bak-*`, and the
-Recycle Bin itself — empty it yourself to actually reclaim the disk space.
+memories, and OS/third-party backups other than `workspace.json.bak-*`.
 
 ## State migration
 

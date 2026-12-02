@@ -51,6 +51,13 @@ try {
   assert.ok(kinds.has("session-file") && kinds.has("projection"), "kinds are classified");
   // dshHome() must be the scratch home, not the real one.
   assert.equal(path.dirname(path.dirname(scratchRoot)), path.dirname(path.dirname(process.env.DSH_HOME)));
+
+  // 5. Deletion stays permanent: the OS Recycle Bin detour was removed on purpose.
+  const hostSource = fs.readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
+  assert.ok(hostSource.includes("fs.rm("), "permanent delete must unlink through fs.rm");
+  assert.equal(hostSource.includes("SendToRecycleBin"), false, "files must not be diverted to the OS Recycle Bin");
+  assert.equal(hostSource.includes("trashToRecycleBin"), false, "the Recycle Bin helper must be gone");
+
   console.log("session recycle host checks passed");
 } finally {
   fs.rmSync(scratchRoot, { recursive: true, force: true });

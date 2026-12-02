@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.0.10] — 2026-12-02
+
+- **Permanent delete is permanent again.** Files are removed with `fs.rm`
+  (Shift+Delete semantics) instead of being moved to the Windows Recycle Bin.
+  Rationale: the archive → delete-session → permanent-delete chain is already the
+  safety net, and a file restored from the OS trash can never be re-attached —
+  DSH's session list only trusts `workspace.json`, so restoring produced an
+  orphan nobody could reach. The `SendToRecycleBin` helper, its PowerShell
+  invocation and the `spawnSync` import are gone.
+- Kept the two real fixes from 1.0.9: `sessionNames()` now yields the bare UUID
+  spelling too (a Session stored as `sessions/<bucket>/<uuid>/` used to be
+  silently skipped), and the projection temp files `.<id>.tmp` are deleted with
+  the Session.
+- Kept the post-delete self-check (`residualReport`): after each purge the UI
+  still reports 「自检：扫描 N 处，无残留」 or lists the remaining paths.
+- The confirmation dialog and both success summaries say 「无法恢复」 again;
+  `test/host.mjs` now also asserts that `fs.rm` is used and `SendToRecycleBin`
+  can never come back.
+- Version 1.0.10.
+
 ## [1.0.9] — 2026-12-02
 
 - **Permanent delete no longer unlinks files.** Session-owned files (log
