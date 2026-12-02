@@ -60,22 +60,41 @@ original workspace. The Session remains archived.
 ## Permanently delete
 
 **Permanently delete** opens a centered floating confirmation card with no dark
-backdrop. `Cancel` changes nothing; the red `Confirm delete` performs the
-permanent cleanup:
+backdrop. `Cancel` changes nothing; the red `Confirm delete` moves the Session
+files to the **Windows Recycle Bin** and cleans the related records.
 
-1. the whole `session-<id>/` log directory;
-2. the projection-cache JSON;
-3. Workspace accounting (`detachSession`) and the archive set;
-4. schedules targeting this Session;
-5. `~/.dsh/synapse/workspaces.json` thread/hidden/exact references;
-6. `~/.dsh/storages/workspace.json.bak-*` references;
-7. this plugin's recycle record;
-8. the sorting plugin's sticky state
-   (`dsh-plugin-busy-workspace:state:v2`);
-9. Session Overview's `dsh-session-overview.scene.v1` entry.
+> **Session files are never unlinked outright.** The log directory, the
+> projection cache and the projection temp file are moved through the OS
+> Recycle Bin API, so a mistake can be restored. When the Recycle Bin is not
+> available (non-Windows, or the call fails) the deletion **aborts with an error
+> and deletes nothing**.
+
+Session files (moved to the Recycle Bin, restorable):
+
+1. the `session-<id>/` log directory — every workspace bucket is scanned, and
+   both the `session-` prefixed and bare-UUID spellings are handled;
+2. the projection-cache JSON (`session-<id>.json` / `<id>.json`);
+3. projection atomic-write temp files (`.<id>.tmp`).
+
+Related records (rewritten in place; they cannot be moved as a whole):
+
+4. Workspace accounting (`detachSession`) and the archive set;
+5. schedules targeting this Session;
+6. `~/.dsh/synapse/workspaces.json` thread/hidden/exact references;
+7. `~/.dsh/storages/workspace.json.bak-*` references;
+8. this plugin's recycle record;
+9. the sorting plugin's sticky state (`dsh-plugin-busy-workspace:state:v2`);
+10. Session Overview's `dsh-session-overview.scene.v1` entry.
+
+**Self-check after every delete**: the Host re-scans the Session directories,
+the projection cache and its temps, the Synapse file and the workspace backups,
+and the UI reports 「自检：扫描 N 处，无残留」 or lists the exact remaining paths.
+`backup/session-migrate-*/` snapshots are reported as references and are not
+rewritten.
 
 Not cleaned: shared content-addressed attachments, DSH logs/telemetry, external
-memories, and OS/third-party backups other than `workspace.json.bak-*`.
+memories, OS/third-party backups other than `workspace.json.bak-*`, and the
+Recycle Bin itself — empty it yourself to actually reclaim the disk space.
 
 ## State migration
 
@@ -115,6 +134,7 @@ and either can be enabled alone.
 node --check lib/client.js
 node --check lib/index.js
 node test/run.mjs
+node test/host.mjs
 ```
 
 ## Security

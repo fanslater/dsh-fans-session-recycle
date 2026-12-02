@@ -51,27 +51,37 @@
 右键「彻底删除」会弹出居中的浮动确认卡（无背景遮罩、不置灰其他 UI）：
 
 - `取消`：不做任何修改；
-- 红色 `确认删除`：执行永久清理。
+- 红色 `确认删除`：把会话文件移入 **Windows 回收站**，并清理关联记录。
 
-清理范围：
+> **会话文件不会被直接永久删除。** 日志目录、投影缓存、投影临时文件都通过系统 API 移入回收站，误删可从回收站还原；若系统不允许移入回收站（非 Windows 或调用失败），删除会**中止并报错，不删除任何文件**。
 
-1. session 日志目录（整个 `session-<id>/`）；
-2. projection cache JSON；
-3. Workspace 账户 `detachSession`；
-4. 归档集合 `unarchiveSession`；
-5. 以该会话为目标的定时任务；
-6. `~/.dsh/synapse/workspaces.json` 中的 `dshSessionId` 线程、隐藏 id 和其他精确引用；
-7. `~/.dsh/storages/workspace.json.bak-*` 中的会话引用；
-8. 本插件回收站记录；
-9. 排序插件的 sticky 状态（`dsh-plugin-busy-workspace:state:v2`）；
-10. 会话总览 `dsh-session-overview.scene.v1` 本地记录。
+会话文件（移入回收站，可还原）：
+
+1. session 日志目录（`session-<id>/`，覆盖所有工作区分桶，前缀与裸 UUID 两种命名都处理）；
+2. projection cache JSON（`session-<id>.json` / `<id>.json`）；
+3. projection 原子写临时文件（`.<id>.tmp`）。
+
+关联记录（就地改写，无法整体移入回收站）：
+
+4. Workspace 账户 `detachSession`；
+5. 归档集合 `unarchiveSession`；
+6. 以该会话为目标的定时任务；
+7. `~/.dsh/synapse/workspaces.json` 中的 `dshSessionId` 线程、隐藏 id 和其他精确引用；
+8. `~/.dsh/storages/workspace.json.bak-*` 中的会话引用；
+9. 本插件回收站记录；
+10. 排序插件的 sticky 状态（`dsh-plugin-busy-workspace:state:v2`）；
+11. 会话总览 `dsh-session-overview.scene.v1` 本地记录。
+
+**删除后自检**：每次删除结束会回扫会话目录、投影缓存与临时文件、Synapse 与工作区备份引用，并在界面提示「自检：扫描 N 处，无残留」；若有残留会列出具体路径。`backup/session-migrate-*/` 属于迁移快照，只报告引用、不清理。
 
 不会清理：
 
 - 共享附件（内容寻址，可能被其他会话引用）；
 - DSH 日志/遥测；
 - OpenViking 等外部记忆；
-- 系统级/第三方备份（`workspace.json.bak-*` 除外）。
+- 系统级/第三方备份（`workspace.json.bak-*` 除外）；
+- 回收站本身——需要你自行清空回收站才会真正释放磁盘空间。
+
 
 ## 五、数据迁移
 
@@ -105,6 +115,7 @@
 node --check lib/client.js
 node --check lib/index.js
 node test/run.mjs
+node test/host.mjs
 ```
 
 ## 九、安全说明

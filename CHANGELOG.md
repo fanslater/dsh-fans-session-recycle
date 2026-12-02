@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.0.9] — 2026-12-02
+
+- **Permanent delete no longer unlinks files.** Session-owned files (log
+  directory, projection cache, projection temp) are moved to the **Windows
+  Recycle Bin** through `Microsoft.VisualBasic.FileIO.FileSystem` with
+  `SendToRecycleBin`, so a mistake can be restored. If the Recycle Bin is not
+  available (non-Windows, PowerShell failure) the purge **aborts and deletes
+  nothing** instead of falling back to `fs.rm`.
+- Fixed a real omission: `sessionNames("session-<uuid>")` deduplicated to a
+  single name, so a Session stored as `sessions/<bucket>/<uuid>/` (bare UUID)
+  was never found. It now always yields the bare and prefixed spellings, which
+  fixes both `findSessionPaths` and `findProjectionPath`.
+- Added `findProjectionTemps`: DSH's atomic-write leftovers `.<id>.tmp` can still
+  contain a full projection, so they are moved to the Recycle Bin too.
+- Added a post-delete self-check (`residualReport`): after each purge the Host
+  rescans session directories, projection cache + temps, the Synapse file and the
+  workspace backups, and returns `verified: { checked, residual }`. Remaining
+  traces become a warning with their exact paths; `backup/session-migrate-*`
+  snapshots are reported as references and deliberately left alone.
+- The UI now appends the self-check to both the single and the batch summary
+  (`自检：扫描 N 处，无残留`), and the confirmation dialog states that files go to
+  the Recycle Bin instead of “cannot be recovered”.
+- Added `test/host.mjs` covering both id spellings, the temp file and the
+  self-check; README (zh/en) documents the Recycle Bin behaviour and the limits.
+
 ## [1.0.8] — 2026-12-02
 
 - Added batch permanent delete to the Recycle Bin. **批量管理** turns the list

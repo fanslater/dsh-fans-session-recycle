@@ -311,7 +311,17 @@ assert.ok(!panel.includes("全选"), "batch toolbar must stay hidden until batch
 assert.ok(!panel.includes("批量彻底删除"), "batch delete button must stay hidden by default");
 
 // The batch path must actually be wired, not just declared.
-for (const needle of ["toggleBatchMode", "toggleSelected", "toggleSelectAll", "batchPurgeSummary(succeeded, failed, warnings)"]) {
+for (const needle of ["toggleBatchMode", "toggleSelected", "toggleSelectAll", "sawVerify ? verifyNote(verify) : \"\""]) {
   assert.ok(clientSource.includes(needle), `batch wiring missing ${needle}`);
 }
+
+// ── 删除后自检：结果翻译成可读说明 ──────────────────────────────────
+assert.equal(t.verifyNote(undefined), "", "no report yields no note");
+assert.equal(t.verifyNote({ checked: 12, residual: [] }), "自检：扫描 12 处，无残留");
+const withLeftover = t.verifyNote({ checked: 12, residual: [{ path: "C:/x", kind: "session-file" }] });
+assert.ok(withLeftover.includes("发现 1 处残留"), "leftover counted");
+const withReference = t.verifyNote({ checked: 5, residual: [{ path: "C:/b.json", kind: "reference" }] });
+assert.ok(withReference.includes("无残留") && withReference.includes("备份快照中仍有 1 处引用"), "references are reported separately");
+assert.ok(t.batchPurgeSummary(1, [], [], "自检：扫描 3 处，无残留").includes("（自检：扫描 3 处，无残留）"), "note appended to the summary");
+assert.equal(t.batchPurgeSummary(1, [], []).includes("（自检"), false, "no note when none is supplied");
 console.log("session recycle checks passed");
