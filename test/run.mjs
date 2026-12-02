@@ -164,8 +164,11 @@ function makeRow(id, recycled) {
   };
 }
 function makeGroup(workspaceId, rows, expanded) {
+  const attrs = { "data-row-key": `overflow:${workspaceId}` };
+  // expanded === null 时不写 aria-expanded，用来模拟 DSH 未提供该属性
+  if (expanded !== null) attrs["aria-expanded"] = expanded ? "true" : "false";
   const overflow = {
-    attrs: { "data-row-key": `overflow:${workspaceId}`, "aria-expanded": expanded ? "true" : "false" },
+    attrs,
     getAttribute(n) { return this.attrs[n] ?? null; },
     setAttribute(n, v) { this.attrs[n] = String(v); },
     removeAttribute(n) { delete this.attrs[n]; },
@@ -224,6 +227,19 @@ const groupD = makeGroup("w1", ids.map((id) => makeRow(id, true)), true);
 groupSections = [groupD];
 t.applyOverflowGuard(allRecycled, new Set(ids), true, sessionsById, workspaceSnapshot);
 assert.equal(groupD.overflow.getAttribute("data-session-recycle-dead"), "false", "expanded group keeps its collapse control");
+
+// 场景 E：aria-expanded 缺失（DSH 若改实现）但 6 行全部已挂载 —— 只可能是展开态。
+// 此时若把「收起」藏掉，用户会被困在展开态，所以必须保留。
+const groupE = makeGroup("w1", ids.map((id) => makeRow(id, true)), null);
+groupSections = [groupE];
+t.applyOverflowGuard(allRecycled, new Set(ids), true, sessionsById, workspaceSnapshot);
+assert.equal(groupE.overflow.getAttribute("data-session-recycle-dead"), "false", "all rows mounted means expanded, so keep the control");
+
+// 场景 F：aria-expanded 缺失且只挂载 5 行（真正的折叠态）—— 仍应正确隐藏死按钮。
+const groupF = makeGroup("w1", ids.slice(0, 5).map((id) => makeRow(id, true)), null);
+groupSections = [groupF];
+t.applyOverflowGuard(allRecycled, new Set(ids), true, sessionsById, workspaceSnapshot);
+assert.equal(groupF.overflow.getAttribute("data-session-recycle-dead"), "true", "collapsed group without aria still hides the dead control");
 
 sandbox.document.querySelectorAll = () => [];
 // Restore the panel fixture after the eviction test.
@@ -336,4 +352,16 @@ assert.ok(withReference.includes("无残留") && withReference.includes("备份�
 assert.equal(t.verifyNote({ checked: 5, residual: [null, undefined] }), "自检：扫描 5 处，无残留", "malformed entries are ignored");
 assert.ok(t.batchPurgeSummary(1, [], [], "自检：扫描 3 处，无残留").includes("（自检：扫描 3 处，无残留）"), "note appended to the summary");
 assert.equal(t.batchPurgeSummary(1, [], []).includes("（自检"), false, "no note when none is supplied");
+
+// ── 摘要请求分批：宿主上限 100，回收站记录上限 1000 ──────────────────
+const manyIds = Array.from({ length: 250 }, (_, index) => `session-${index}`);
+const manyChunks = t.chunkIds(manyIds, 100);
+assert.equal(manyChunks.length, 3, "250 ids must be split into three requests");
+assert.deepEqual(manyChunks.map((chunk) => chunk.length), [100, 100, 50], "chunk sizes");
+assert.ok(manyChunks.every((chunk) => chunk.length <= 100), "no chunk may exceed the host limit");
+assert.equal(manyChunks.flat().length, 250, "no id is lost or duplicated");
+assert.deepEqual(t.chunkIds([], 100), [], "empty list yields no request");
+assert.deepEqual(t.chunkIds(null, 100), [], "malformed list yields no request");
+assert.equal(t.chunkIds(manyIds, 0).length > 0, true, "an invalid size falls back to a safe default");
+assert.equal(t.chunkIds(manyIds, 0)[0].length <= 100, true, "fallback size stays within the host limit");
 console.log("session recycle checks passed");

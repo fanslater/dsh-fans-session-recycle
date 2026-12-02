@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.12] — 2026-12-02
+
+- Fixed a latent bug that broke the whole panel: the summary request sent every
+  recycle record in one call, but the Host accepts at most 100 ids per request
+  (and caps the body at 16 KB). With the default `maxEntries` of 200, a bin
+  holding more than 100 records had its request rejected outright, so **not a
+  single summary** rendered. The request is now split into batches of 100 and the
+  results merged (`chunkIds`), with a new `partial` state when only some batches
+  fail.
+- Hardened the dead-overflow guard: the expanded state no longer depends solely on
+  DSH's `aria-expanded`. A group whose every Session is already mounted can only
+  be expanded (otherwise DSH would not render the control at all), so the
+  collapse control is kept — that prevents trapping a user in the expanded state
+  if DSH ever stops emitting the attribute.
+- Tests: chunk-size assertions (250 ids → 3 batches, no chunk over the limit,
+  invalid size falls back safely) plus two new DOM scenarios covering a missing
+  `aria-expanded` while expanded and while collapsed.
+
 ## [1.0.11] — 2026-12-02
 
 Hardening pass after the 1.0.10 revert; no user-visible behaviour change.
