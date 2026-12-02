@@ -320,8 +320,20 @@ assert.equal(t.verifyNote(undefined), "", "no report yields no note");
 assert.equal(t.verifyNote({ checked: 12, residual: [] }), "自检：扫描 12 处，无残留");
 const withLeftover = t.verifyNote({ checked: 12, residual: [{ path: "C:/x", kind: "session-file" }] });
 assert.ok(withLeftover.includes("发现 1 处残留"), "leftover counted");
+assert.ok(withLeftover.includes("C:/x"), "leftover paths are shown so the user can act on them");
+const manyLeftovers = t.verifyNote({
+  checked: 9,
+  residual: [
+    { path: "C:/a", kind: "session-file" },
+    { path: "C:/b", kind: "session-file" },
+    { path: "C:/c", kind: "projection" },
+    { path: "C:/d", kind: "projection" },
+  ],
+});
+assert.ok(manyLeftovers.includes("4 处残留") && manyLeftovers.includes("等"), "at most three paths are listed");
 const withReference = t.verifyNote({ checked: 5, residual: [{ path: "C:/b.json", kind: "reference" }] });
 assert.ok(withReference.includes("无残留") && withReference.includes("备份快照中仍有 1 处引用"), "references are reported separately");
+assert.equal(t.verifyNote({ checked: 5, residual: [null, undefined] }), "自检：扫描 5 处，无残留", "malformed entries are ignored");
 assert.ok(t.batchPurgeSummary(1, [], [], "自检：扫描 3 处，无残留").includes("（自检：扫描 3 处，无残留）"), "note appended to the summary");
 assert.equal(t.batchPurgeSummary(1, [], []).includes("（自检"), false, "no note when none is supplied");
 console.log("session recycle checks passed");

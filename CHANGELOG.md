@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.11] — 2026-12-02
+
+Hardening pass after the 1.0.10 revert; no user-visible behaviour change.
+
+- `purgeSession` now resolves the id spelling the registry actually holds
+  (`session-<uuid>` vs bare uuid) and passes **that** to `detachSession` /
+  `unarchiveSession`. Before, the two were matched exactly, so a mismatch would
+  have thrown NOT_ARCHIVED or, worse, silently no-oped the detach and left the
+  Session listed in its workspace after its files were gone. The owning-workspace
+  lookup now accepts either spelling too.
+- Added an end-to-end purge regression test (`test/host.mjs`): files removed,
+  workspace detached, archive membership cleared, self-check clean, a missing
+  schedule service surfaced as a warning, non-archived ids refused, and the
+  bare-uuid registry spelling handled. `purgeSession` is exported for that test.
+- Success summaries now say 「工作区备份引用」 instead of 「备份引用」, since the
+  migration snapshots under `backup/` are deliberately reported but not rewritten.
+- The self-check report no longer appears twice: the Host stopped pushing a
+  「自检发现 N 处残留」 warning (the structured `verified` field already carries
+  it), and the UI now lists up to three residual paths so the message is
+  actionable instead of just a count.
+- Fixed a stale code comment that still claimed the projection temp files are
+  moved to the Recycle Bin.
+
 ## [1.0.10] — 2026-12-02
 
 - **Permanent delete is permanent again.** Files are removed with `fs.rm`

@@ -58,6 +58,70 @@ try {
   assert.equal(hostSource.includes("SendToRecycleBin"), false, "files must not be diverted to the OS Recycle Bin");
   assert.equal(hostSource.includes("trashToRecycleBin"), false, "the Recycle Bin helper must be gone");
 
+  // 6. End-to-end purge: files gone, registry detached + unarchived, self-check clean.
+  let detached = false;
+  let unarchived = false;
+  const scoped = `session-${UUID}`;
+  const registry = {
+    archivedSessionIds: new Set([scoped]),
+    list: () => [{ id: "w1", sessionIds: [scoped] }],
+    get: (workspaceId) =>
+      workspaceId === "w1"
+        ? { detachSession: async () => { detached = true; } }
+        : undefined,
+    unarchiveSession: async () => { unarchived = true; },
+  };
+  const ctx = {
+    get: (key) => (key === "workspaceRegistry" ? registry : undefined),
+    logger: { warn: () => {} },
+  };
+  const result = await host.purgeSession(ctx, scoped);
+  assert.equal(detached, true, "the owning workspace must be detached");
+  assert.equal(unarchived, true, "the archive membership must be cleared");
+  for (const target of [bareDir, prefixedDir, path.join(projectionDir, `${UUID}.json`), path.join(projectionDir, `.${UUID}.tmp`)]) {
+    assert.equal(fs.existsSync(target), false, `must be deleted: ${target}`);
+  }
+  const after = await host.residualReport(scoped);
+  assert.deepEqual(after.residual, [], "a clean purge leaves no residual trace");
+  assert.ok(after.checked > 0, "the self-check still scanned something");
+  assert.ok(Array.isArray(result.warnings) && result.warnings.length > 0, "a missing schedule service is reported as a warning");
+
+  // 7. A Session that is not archived is refused before any file is touched.
+  let refusedCode = null;
+  try {
+    await host.purgeSession(ctx, "00000000-0000-4000-8000-000000000000");
+  } catch (error) {
+    refusedCode = error?.code ?? null;
+  }
+  assert.equal(refusedCode, "NOT_ARCHIVED", "non-archived Sessions must be refused");
+
+  // 8. Storage spelling must not matter: the registry may hold the bare uuid
+  //    while the caller passes `session-<uuid>`. Detach/unarchive must receive
+  //    the spelling the registry actually holds, otherwise they silently no-op.
+  const BARE_ONLY = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  fs.mkdirSync(path.join(bucket, BARE_ONLY), { recursive: true });
+  fs.writeFileSync(path.join(projectionDir, `${BARE_ONLY}.json`), "{}");
+  let bareDetachedWith = null;
+  let bareUnarchivedWith = null;
+  const bareRegistry = {
+    archivedSessionIds: new Set([BARE_ONLY]),
+    list: () => [{ id: "w2", sessionIds: [BARE_ONLY] }],
+    get: (workspaceId) =>
+      workspaceId === "w2"
+        ? { detachSession: async (passed) => { bareDetachedWith = passed; } }
+        : undefined,
+    unarchiveSession: async (passed) => { bareUnarchivedWith = passed; },
+  };
+  const bareCtx = {
+    get: (key) => (key === "workspaceRegistry" ? bareRegistry : undefined),
+    logger: { warn: () => {} },
+  };
+  await host.purgeSession(bareCtx, `session-${BARE_ONLY}`);
+  assert.equal(bareDetachedWith, BARE_ONLY, "detachSession must receive the registry spelling");
+  assert.equal(bareUnarchivedWith, BARE_ONLY, "unarchiveSession must receive the registry spelling");
+  assert.equal(fs.existsSync(path.join(bucket, BARE_ONLY)), false, "bare-uuid directory must be removed");
+  assert.equal(fs.existsSync(path.join(projectionDir, `${BARE_ONLY}.json`)), false, "bare-uuid projection must be removed");
+
   console.log("session recycle host checks passed");
 } finally {
   fs.rmSync(scratchRoot, { recursive: true, force: true });
