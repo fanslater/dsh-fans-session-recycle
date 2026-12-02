@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.14] — 2026-12-02
+
+Test-only and documentation change; `lib/` is byte-identical to 1.0.13, so no
+client restart is needed to pick it up.
+
+- Added `test/route.mjs`: drives the real Host route with captured
+  request/response objects and asserts the whole contract — non-POST → 405,
+  unregistered token → 403, malformed token → 400, oversized body → 413,
+  non-JSON body → 400, summaries → 200 with the expected content, more than 100
+  ids → 400, purge of an unarchived Session → 409, and a successful purge that
+  really removes the session directory and projection, scrubs the Synapse
+  reference and reports an empty `verified.residual`.
+- Both READMEs list the new command in their verification block.
+
 ## [1.0.13] — 2026-12-02
 
 Defensive hardening of the boundary with DSH services; no behaviour change while

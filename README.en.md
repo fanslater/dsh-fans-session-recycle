@@ -135,6 +135,7 @@ node --check lib/client.js
 node --check lib/index.js
 node test/run.mjs
 node test/host.mjs
+node test/route.mjs
 ```
 
 ## Security
