@@ -241,6 +241,15 @@ groupSections = [groupF];
 t.applyOverflowGuard(allRecycled, new Set(ids), true, sessionsById, workspaceSnapshot);
 assert.equal(groupF.overflow.getAttribute("data-session-recycle-dead"), "true", "collapsed group without aria still hides the dead control");
 
+// 场景 G：服务返回非数组形态的快照时不能抛错（DSH 换实现或处于中间态）。
+const groupG = makeGroup("w1", ids.slice(0, 5).map((id) => makeRow(id, false)), false);
+groupSections = [groupG];
+const malformedSnapshot = { phase: "ready", items: { not: "an array" }, archivedSessionIds: { not: "an array" } };
+assert.doesNotThrow(
+  () => t.applyOverflowGuard({}, malformedSnapshot.archivedSessionIds, true, sessionsById, malformedSnapshot),
+  "a malformed snapshot must not throw",
+);
+
 sandbox.document.querySelectorAll = () => [];
 // Restore the panel fixture after the eviction test.
 t.saveSettings({ summaryCollapsed: true, maxEntries: 200 });

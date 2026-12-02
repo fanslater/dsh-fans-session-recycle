@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.13] — 2026-12-02
+
+Defensive hardening of the boundary with DSH services; no behaviour change while
+the services return the documented shapes.
+
+- `archivedSessionIds`, workspace `items` and `sessionIds` are now normalised with
+  the existing `toArray` helper before use. Previously `new Set(snapshot
+  .archivedSessionIds)` (and a `for...of` over `sessionIds`) assumed a real array,
+  so a non-iterable shape would have thrown inside `paint()` every 1.5 s and
+  stopped all row hiding until the page was reloaded.
+- The context-menu `resolve` path uses the same normalisation, so a malformed
+  snapshot cannot break the workspace context menu.
+- Added a DOM-contract case asserting `applyOverflowGuard` does not throw on a
+  snapshot whose `items` / `archivedSessionIds` are not arrays.
+
 ## [1.0.12] — 2026-12-02
 
 - Fixed a latent bug that broke the whole panel: the summary request sent every
