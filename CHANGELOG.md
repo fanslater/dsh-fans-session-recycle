@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.8] — 2026-12-02
+
+- Added batch permanent delete to the Recycle Bin. **批量管理** turns the list
+  into a selection list (a checkbox per row plus a toolbar with tri-state 全选
+  and **批量彻底删除 (N)**); the confirmation dialog lists the titles that will
+  be deleted (first five, then 「其余 N 个」).
+- Deletion reuses the existing single-session host route, executed sequentially
+  on the client, so the token handshake, archive check and `EBUSY` handling stay
+  exactly as before. A failure no longer aborts the run: the summary reads
+  「已删除 X 个；Y 个失败：标题 — 原因」 and failed rows stay selected for a retry.
+- The selection is re-derived from the live list on every render
+  (`normalizeSelection`), so Sessions restored or purged elsewhere drop out
+  instead of targeting a stale id; duplicate ids collapse.
+- While a run is in flight the checkboxes, right-click menu and buttons are
+  disabled; when the list becomes empty the mode exits and the selection clears.
+- The single-session right-click flow is untouched (same dialog wording, same
+  failure behaviour: the dialog stays open and shows the error).
+- New pure helpers `normalizeSelection`, `selectAllState`, `batchPurgeSummary`
+  with unit tests, plus an assertion that the batch controls stay hidden outside
+  the mode.
+
 ## [1.0.7] — 2026-11-23
 
 - Fixed a dead 「展开其余 N 个会话」 control. DSH derives that button from the

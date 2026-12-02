@@ -33,6 +33,25 @@ A first-class sidebar entry lists the moved archived Sessions.
   dead control (clicking it changed nothing but the label); it is kept whenever a
   revealable row exists, and the collapse control always stays once expanded.
 
+### Batch permanent delete
+
+Deleting many Sessions no longer needs one right-click each:
+
+1. Press **批量管理** (top right) — a checkbox appears on every row and a toolbar
+   appears above the list (**退出批量管理** leaves the mode at any time);
+2. Tick the Sessions, or use the toolbar's **全选** (tri-state: all / partial /
+   none);
+3. Press **批量彻底删除 (N)** — the confirmation dialog lists the titles that will
+   be deleted (first five plus 「其余 N 个」 when there are more);
+4. After confirming, the rows are purged one by one and **a failure never stops
+   the rest**: the run ends with 「已删除 X 个；Y 个失败：title — reason」 and the
+   failed rows stay ticked so they can be retried.
+
+The selection is re-derived from the live list every render, so a Session
+restored or deleted elsewhere drops out instead of pointing at a stale id.
+While a run is in flight the checkboxes, the context menu and the buttons are
+disabled, and the mode exits by itself once the list becomes empty.
+
 ## Restore
 
 **Restore session** removes the recycle record and returns the row to its

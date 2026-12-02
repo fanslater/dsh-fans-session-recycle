@@ -278,4 +278,40 @@ const config = texts(t.ConfigPage({ view: "page" })).join(" ");
 for (const needle of ["摘要默认折叠为一行", "过程请求显示条数", "回收站最多保留记录", "启动时清理失效记录"]) {
   assert.ok(config.includes(needle), `config missing ${needle}`);
 }
+
+// ── 批量删除：选择收敛、全选三态、结果汇总 ──────────────────────────
+assert.deepEqual(
+  t.normalizeSelection([{ id: "a" }, { id: "b" }, { id: "c" }], new Set(["c", "x", "a"])),
+  ["a", "c"],
+  "selection keeps only ids still in the list, in list order",
+);
+assert.deepEqual(t.normalizeSelection([{ id: "a" }, { id: "a" }], ["a"]), ["a"], "duplicate ids collapse");
+assert.deepEqual(t.normalizeSelection([{ id: "a" }], new Set()), [], "empty selection");
+assert.deepEqual(t.normalizeSelection([], new Set(["a"])), [], "empty list yields nothing to purge");
+
+assert.equal(t.selectAllState(0, 0), "none");
+assert.equal(t.selectAllState(3, 0), "none");
+assert.equal(t.selectAllState(3, 3), "all");
+assert.equal(t.selectAllState(3, 2), "partial");
+assert.equal(t.selectAllState(3, 4), "all", "an over-count still reads as fully selected");
+
+const allOk = t.batchPurgeSummary(3, [], []);
+assert.ok(allOk.includes("已彻底删除 3 个会话"), "full success wording");
+const partial = t.batchPurgeSummary(2, [{ title: "会话X", message: "会话文件仍被占用" }], []);
+assert.ok(partial.includes("已删除 2 个") && partial.includes("1 个失败"), "partial wording");
+assert.ok(partial.includes("会话X") && partial.includes("会话文件仍被占用"), "partial lists the failure");
+const allFail = t.batchPurgeSummary(0, [{ title: "会话Y", message: "拒绝彻底删除" }], []);
+assert.ok(allFail.startsWith("全部删除失败") && allFail.includes("会话Y"), "all-failure wording");
+const withWarn = t.batchPurgeSummary(1, [], ["定时任务服务不可用"]);
+assert.ok(withWarn.includes("部分关联数据未清理") && withWarn.includes("定时任务服务不可用"), "warnings are appended");
+
+// Default render keeps batch controls hidden until the mode is entered.
+assert.ok(panel.includes("批量管理"), "the batch-mode entry must be present");
+assert.ok(!panel.includes("全选"), "batch toolbar must stay hidden until batch mode is entered");
+assert.ok(!panel.includes("批量彻底删除"), "batch delete button must stay hidden by default");
+
+// The batch path must actually be wired, not just declared.
+for (const needle of ["toggleBatchMode", "toggleSelected", "toggleSelectAll", "batchPurgeSummary(succeeded, failed, warnings)"]) {
+  assert.ok(clientSource.includes(needle), `batch wiring missing ${needle}`);
+}
 console.log("session recycle checks passed");
