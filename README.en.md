@@ -5,6 +5,14 @@
 Adds a complete **Delete session → recycle bin → restore / permanently delete**
 flow for archived Sessions in the DSH sidebar.
 
+> **DSH version compatibility**: works on both DSH **0.2.2-rc.5 and 0.3.0-rc.2**
+> (0.2.1+ and 0.3.0-alpha onwards). Since 0.3.0, local routes default to
+> requiring DSH session credentials; this plugin's route explicitly opts out and
+> keeps its own random-token gate, so behaviour is identical on both versions.
+> 0.3.0 renamed the projection atomic-write temp files so they no longer carry a
+> session id; the temp-file cleanup during a permanent delete then finds nothing
+> on 0.3.0 and never deletes another session's leftovers.
+
 ## Delete session
 
 - Only archived Sessions show **Delete session** in the context menu.

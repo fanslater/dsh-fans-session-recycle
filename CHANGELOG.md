@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.15] — 2026-12-15
+
+Dual-version compatibility with DSH 0.2.2-rc.5 and 0.3.0-rc.2; no behaviour
+change on 0.2.x.
+
+- `engines.dsh` now also admits `>=0.3.0-alpha.1 <0.4.0-0`. Without it, the
+  0.3.0 profile preflight skipped the whole bundle, so the sidebar entry, the
+  context-menu action, the config page and the Host route all disappeared.
+- The recycle route declares `auth: "anonymous"`. DSH 0.3.0 made `WebRoute.auth`
+  default to `required` (a DSH session credential), which the plain client
+  `fetch` does not carry; the route already gates every request with its own
+  per-launch random capability token inside `handle()`, so opting out restores
+  the exact 0.2.x security model. 0.2.x never reads the field.
+- The projection temp-file scan (`.<id>.tmp`) and the residual self-check are
+  unaffected by 0.3.0's rename to `.<uuid>.tmp`: the id-scoped lookup naturally
+  finds nothing on 0.3.0, so the cleanup skips it instead of ever touching
+  another session's leftovers. Documented in code.
+- Both READMEs state the dual-version support; `test/route.mjs` asserts the
+  route keeps `auth: "anonymous"` so the opt-out cannot regress.
+- Version 1.0.15.
+
 ## [1.0.14] — 2026-12-02
 
 Test-only and documentation change; `lib/` is byte-identical to 1.0.13, so no

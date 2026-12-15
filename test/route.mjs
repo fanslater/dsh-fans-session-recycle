@@ -56,6 +56,7 @@ host.apply({
   logger: { info: () => {}, warn: () => {} },
 });
 assert.ok(route !== null, "the route must be registered");
+assert.equal(route.auth, "anonymous", "the route must opt out of the 0.3.0 default auth, matching its own token gate");
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 
