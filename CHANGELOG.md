@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.0.16] — 2026-12-24
+
+Fixes the 1.0.15 dual-version support actually taking effect on DSH 0.3.0-rc.5;
+manifest-only, `lib/` is untouched.
+
+- 1.0.15 widened the wrong field: `dsh.engines.dsh` is a custom location that
+  DSH's compatibility check never reads. The check reads the **top-level
+  `engines.dsh`** first (deciding alone) and falls back to
+  `peerDependencies["@deepseek-ai/dsh"]` when absent — and this plugin carried a
+  legacy peer entry frozen at `<0.3.0-0`. On 0.2.2-rc.5 the peer range still
+  satisfied, masking the issue; on 0.3.0-rc.5 (a newer release than the rc.2 the
+  1.0.15 research targeted) it rejected the bundle, so the plugin was skipped
+  entirely.
+- Top-level `engines.dsh` now exists with the full range (0.1.5-rc.1 through
+  0.3.x, `<0.4.0-0`), so it decides alone on both hosts;
+  `peerDependencies["@deepseek-ai/dsh"]` is synced to the same range so the
+  fallback path also admits 0.3.x, and `dsh.engines.dsh` stays in sync.
+- Verified against the identical 0.2.2-rc.5 / 0.3.0-rc.5 checker logic from the
+  official sources: 0.2.2-rc.5, 0.3.0-rc.2 and 0.3.0-rc.5 all evaluate
+  compatible.
+- `test/run.mjs` adds manifest-contract assertions: top-level `engines.dsh`
+  must exist and admit 0.3.x, and must equal both the peer entry and
+  `dsh.engines.dsh`, so the three ranges cannot drift again.
+- Version 1.0.16.
+
 ## [1.0.15] — 2026-12-15
 
 Dual-version compatibility with DSH 0.2.2-rc.5 and 0.3.0-rc.2; no behaviour

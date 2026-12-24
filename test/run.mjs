@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const file = new URL("../lib/client.js", import.meta.url);
+const manifestFile = new URL("../package.json", import.meta.url);
 const store = new Map();
 const fakeReact = {
   createElement(type, props, ...children) {
@@ -101,6 +102,18 @@ for (const defaultExpanded of [false, true]) {
 // The panel must keep wiring the toggle through the shared helper: a future
 // edit must not reintroduce the inverted default-collapsed branch.
 const clientSource = readFileSync(file, "utf8");
+
+// ── 清单契约：DSH 版本门禁三处范围必须一致且覆盖 0.2.x/0.3.x ─────────
+// DSH 的兼容性检查读顶层 engines.dsh（存在即独自决定，peerDependencies 被忽略），
+// engines.dsh 缺失时回退 peerDependencies["@deepseek-ai/dsh"]。三处必须同步，
+// 否则会出现「本机 0.2.x 可用、升级 0.3.x 后整包被跳过」的隐性失效。
+const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
+const manifestRange = manifest.engines?.dsh;
+assert.ok(typeof manifestRange === "string" && manifestRange !== "", "top-level engines.dsh must exist: the 0.2.x/0.3.x compatibility gate reads it first");
+assert.ok(manifestRange.includes(">=0.3.0-alpha.1"), "engines.dsh must admit the 0.3.x line");
+assert.ok(manifestRange.includes(">=0.1.5-rc.1"), "engines.dsh must keep the 0.1.x/0.2.x admissions");
+assert.equal(manifest.peerDependencies?.["@deepseek-ai/dsh"], manifestRange, "peerDependencies @deepseek-ai/dsh must equal engines.dsh (fallback path)");
+assert.equal(manifest.dsh?.engines?.dsh, manifestRange, "dsh.engines.dsh must equal engines.dsh (kept in sync for tooling)");
 assert.ok(clientSource.includes("toggleMembership(previous, id)"), "toggleSummary must delegate to toggleMembership");
 assert.ok(!clientSource.includes("currentlyCollapsed"), "the inverted toggle branch must not come back");
 
