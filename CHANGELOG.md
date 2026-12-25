@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.17] — 2026-12-25
+
+Fixes the client half not registering on DSH 0.3.0 (the sidebar entry and the
+context-menu action disappeared).
+
+- `lib/client.js` registered its module factory under
+  `dsh-fans-session-recycle/client`. DSH 0.2.x normalised that with
+  `stripClientSuffix()` before storing it; DSH 0.3.0's module loader looks the
+  factory up by boot row id (the bare package name) and no longer normalises, so
+  the loader reported `loaded without registering "dsh-fans-session-recycle" via
+  __ModuleLoader__.load` and the whole client half never ran.
+- The registration id is now the bare package name. DSH 0.2.x's
+  `stripClientSuffix()` leaves a bare id unchanged, so both hosts register the
+  same factory.
+- `test/run.mjs` captures the registration id and asserts it equals the package
+  name (and has no `/client` suffix), so the legacy form cannot come back.
+- Version 1.0.17.
+
 ## [1.0.16] — 2026-12-24
 
 Fixes the 1.0.15 dual-version support actually taking effect on DSH 0.3.0-rc.5;

@@ -18,10 +18,12 @@ const fakeReact = {
   },
 };
 let captured;
+let registrationId;
 const sandbox = {
   window: {
     __ModuleLoader__: {
       load(definition) {
+        registrationId = definition.id;
         captured = definition.factory((name) => (name === "react" ? fakeReact : {}));
       },
     },
@@ -114,6 +116,13 @@ assert.ok(manifestRange.includes(">=0.3.0-alpha.1"), "engines.dsh must admit the
 assert.ok(manifestRange.includes(">=0.1.5-rc.1"), "engines.dsh must keep the 0.1.x/0.2.x admissions");
 assert.equal(manifest.peerDependencies?.["@deepseek-ai/dsh"], manifestRange, "peerDependencies @deepseek-ai/dsh must equal engines.dsh (fallback path)");
 assert.equal(manifest.dsh?.engines?.dsh, manifestRange, "dsh.engines.dsh must equal engines.dsh (kept in sync for tooling)");
+
+// ── 客户端模块注册 id 契约 ──────────────────────────────────────────
+// DSH 0.3.0 的模块加载器按 boot row id（= 包名）查 factory，且不再对注册 id 做
+// /client 后缀归一（0.2.x 的 stripClientSuffix 会归一，裸包名在两版都可用）。
+// 注册成 "<pkg>/client" 在 0.3.0 下会被判为 loaded without registering。
+assert.equal(registrationId, manifest.name, "the client module must register under the bare package name (DSH 0.3.0 matches row.id exactly)");
+assert.ok(!registrationId.endsWith("/client"), "the legacy /client suffix must not come back");
 assert.ok(clientSource.includes("toggleMembership(previous, id)"), "toggleSummary must delegate to toggleMembership");
 assert.ok(!clientSource.includes("currentlyCollapsed"), "the inverted toggle branch must not come back");
 
